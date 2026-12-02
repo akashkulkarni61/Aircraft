@@ -1,0 +1,243 @@
+{
+  "model": "AERONEX F-01 procedural concept aircraft",
+  "parts": [
+    {
+      "key": "part-01",
+      "name": "Fuselage",
+      "category": "Primary airframe",
+      "description": "Central load-bearing body housing the cockpit, avionics and fuel systems.",
+      "function": "Carries the aircraft systems and transfers aerodynamic loads.",
+      "assembled": [
+        0,
+        0,
+        0
+      ],
+      "explodeDirection": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "part-02",
+      "name": "Nose radome",
+      "category": "Forward section",
+      "description": "Aerodynamic forward shell around the nose sensor installation.",
+      "function": "Protects forward sensors while maintaining smooth airflow.",
+      "assembled": [
+        4.05,
+        0,
+        0
+      ],
+      "explodeDirection": [
+        1,
+        0.3,
+        0
+      ]
+    },
+    {
+      "key": "part-03",
+      "name": "Cockpit canopy",
+      "category": "Flight deck",
+      "description": "Tinted canopy enclosing the pilot station.",
+      "function": "Provides pilot visibility and protects the cockpit environment.",
+      "assembled": [
+        2.15,
+        0.48,
+        0
+      ],
+      "explodeDirection": [
+        0.3,
+        1,
+        0
+      ]
+    },
+    {
+      "key": "part-04",
+      "name": "Left swept wing",
+      "category": "Aerodynamic surfaces",
+      "description": "Left swept wing panel with integrated control surfaces.",
+      "function": "Generates lift and carries aerodynamic control surfaces.",
+      "assembled": [
+        -0.3,
+        0,
+        -2.5
+      ],
+      "explodeDirection": [
+        -0.2,
+        0.3,
+        -1
+      ]
+    },
+    {
+      "key": "part-05",
+      "name": "Right swept wing",
+      "category": "Aerodynamic surfaces",
+      "description": "Right swept wing panel with integrated control surfaces.",
+      "function": "Generates lift and carries aerodynamic control surfaces.",
+      "assembled": [
+        -0.3,
+        0,
+        2.5
+      ],
+      "explodeDirection": [
+        -0.2,
+        0.3,
+        1
+      ]
+    },
+    {
+      "key": "part-06",
+      "name": "Left turbofan",
+      "category": "Propulsion",
+      "description": "Left engine nacelle and exhaust module.",
+      "function": "Produces thrust for acceleration, climb and sustained flight.",
+      "assembled": [
+        -2.25,
+        -0.38,
+        -0.75
+      ],
+      "explodeDirection": [
+        -1,
+        -0.5,
+        -0.7
+      ]
+    },
+    {
+      "key": "part-07",
+      "name": "Right turbofan",
+      "category": "Propulsion",
+      "description": "Right engine nacelle and exhaust module.",
+      "function": "Provides the second thrust source in the twin-engine installation.",
+      "assembled": [
+        -2.25,
+        -0.38,
+        0.75
+      ],
+      "explodeDirection": [
+        -1,
+        -0.5,
+        0.7
+      ]
+    },
+    {
+      "key": "part-08",
+      "name": "Left vertical stabilizer",
+      "category": "Tail assembly",
+      "description": "Canted left tail fin with rudder control surface.",
+      "function": "Contributes directional stability and yaw control.",
+      "assembled": [
+        -3.25,
+        0.55,
+        -0.78
+      ],
+      "explodeDirection": [
+        -1,
+        1,
+        -0.5
+      ]
+    },
+    {
+      "key": "part-09",
+      "name": "Right vertical stabilizer",
+      "category": "Tail assembly",
+      "description": "Canted right tail fin with rudder control surface.",
+      "function": "Contributes directional stability and yaw control.",
+      "assembled": [
+        -3.25,
+        0.55,
+        0.78
+      ],
+      "explodeDirection": [
+        -1,
+        1,
+        0.5
+      ]
+    },
+    {
+      "key": "part-10",
+      "name": "Horizontal stabilators",
+      "category": "Flight control",
+      "description": "Rear horizontal tail control surfaces.",
+      "function": "Provide pitch control and longitudinal stability.",
+      "assembled": [
+        -3.4,
+        0.08,
+        0
+      ],
+      "explodeDirection": [
+        -1,
+        0.2,
+        0
+      ]
+    },
+    {
+      "key": "part-11",
+      "name": "Landing gear",
+      "category": "Ground systems",
+      "description": "Retractable nose and main landing gear assemblies.",
+      "function": "Supports taxi, take-off and landing loads.",
+      "assembled": [
+        -0.3,
+        -1.05,
+        0
+      ],
+      "explodeDirection": [
+        0,
+        -1.2,
+        0
+      ]
+    },
+    {
+      "key": "part-12",
+      "name": "Avionics bay",
+      "category": "Mission systems",
+      "description": "Central avionics module representing navigation and flight computers.",
+      "function": "Processes navigation, communication and flight-management data.",
+      "assembled": [
+        0.5,
+        -0.25,
+        0
+      ],
+      "explodeDirection": [
+        0,
+        -1,
+        0
+      ]
+    },
+    {
+      "key": "part-13",
+      "name": "Control surfaces",
+      "category": "Flight control",
+      "description": "Aileron and rudder surface panels on the wing and tail.",
+      "function": "Adjust aerodynamic forces to control roll, pitch and yaw.",
+      "assembled": [
+        -1.5,
+        0.05,
+        2.5
+      ],
+      "explodeDirection": [
+        -0.5,
+        0.8,
+        1.3
+      ]
+    },
+    {
+      "key": "part-14",
+      "name": "Internal mission bay",
+      "category": "Mission configuration",
+      "description": "Central internal equipment bay module.",
+      "function": "Accommodates configurable mission equipment within the airframe.",
+      "assembled": [
+        -0.55,
+        -0.42,
+        0
+      ],
+      "explodeDirection": [
+        -0.3,
+        -1.2,
+        0
+      ]
+    }
+  ]
+}
