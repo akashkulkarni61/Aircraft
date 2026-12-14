@@ -5,6 +5,9 @@ import partsManifest from './partsManifest.json'
 import { buildSeed } from './data/seed.js'
 import { computeAlerts, docState, evaluateTask, fleetRates, intervalText, limitText } from './utils/maintenance.js'
 import { todayISO, fmtDate } from './utils/dates.js'
+import { motion, MotionConfig, AnimatePresence, animate, useInView, useScroll, useSpring, useTransform, useMotionValue, useMotionValueEvent } from 'framer-motion'
+import { createPortal } from 'react-dom'
+import { useScrollReveal } from './hooks/useScrollReveal.js'
 
 // Register ScrollTrigger before any component creates a scroll animation.
 gsap.registerPlugin(ScrollTrigger)
@@ -26,22 +29,73 @@ function readData() {
   return buildSeed()
 }
 
+const NAV_LINKS = [
+  ['home', 'Aircraft'],
+  ['maintenance', 'Maintenance'],
+  ['parts-story', 'Systems'],
+]
+
 function Navbar() {
+  const { scrollY, scrollYProgress } = useScroll()
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.3 })
+  const [hidden, setHidden] = useState(false)
+  const [active, setActive] = useState('home')
+
+  // Hide on scroll down, show on scroll up
+  useMotionValueEvent(scrollY, 'change', latest => {
+    const prev = scrollY.getPrevious() ?? 0
+    setHidden(latest > prev && latest > 160)
+  })
+
+  // Highlight the section currently in view
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => entries.forEach(e => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: '-45% 0px -45% 0px' }
+    )
+    NAV_LINKS.forEach(([id]) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    })
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <header className="nav">
+    <motion.header
+      className="nav"
+      initial={{ y: '-100%' }}
+      animate={{ y: hidden ? '-100%' : 0 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+    >
       <a className="brand" href="#home" aria-label="Aeronex F-01 home">AERONEX <b>F-01</b></a>
       <nav aria-label="Main navigation">
-        <a href="#home">Aircraft</a><a href="#maintenance">Maintenance</a><a href="#parts-story">Systems</a>
+        {NAV_LINKS.map(([id, label]) => (
+          <a key={id} href={`#${id}`} className={active === id ? 'is-active' : ''}>{label}</a>
+        ))}
       </nav>
       <a className="nav-status" href="#maintenance"><i /> MAINTENANCE CONTROL / 001</a>
-    </header>
+      <motion.div className="nav-progress" style={{ scaleX: progress }} />
+    </motion.header>
   )
 }
 
+const EASE = [0.22, 1, 0.36, 1]
+const heroContainer = { hidden: {}, show: { transition: { staggerChildren: 0.12, delayChildren: 0.25 } } }
+const heroRise = { hidden: { opacity: 0, y: 28 }, show: { opacity: 1, y: 0, transition: { duration: 0.9, ease: EASE } } }
+const heroLine = { hidden: { y: '110%' }, show: { y: 0, transition: { duration: 1.1, ease: EASE } } }
+
 function LandingHero() {
+  const heroRef = useRef(null)
   const videoRef = useRef(null)
   const [videoReady, setVideoReady] = useState(false)
   const [videoFailed, setVideoFailed] = useState(false)
+
+  // Parallax: video drifts slower than the page, text drifts up and fades
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] })
+  const mediaY = useTransform(scrollYProgress, [0, 1], ['0%', '18%'])
+  const contentY = useTransform(scrollYProgress, [0, 1], ['0%', '-10%'])
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0])
+
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
@@ -51,19 +105,31 @@ function LandingHero() {
     if (video.readyState >= 2) markReady()
     return () => { video.removeEventListener('loadeddata', markReady); video.removeEventListener('error', fail) }
   }, [])
+
   return (
-    <section className="landing-hero" id="home">
+    <section className="landing-hero" id="home" ref={heroRef}>
       <div className="hero-media" aria-hidden="true">
-        <video ref={videoRef} className={videoReady ? 'hero-video is-ready' : 'hero-video'} src="/videos/f01-scroll-sequence.mp4" poster="/images/f01-hero.webp" autoPlay muted loop playsInline preload="auto" disablePictureInPicture />
-        <div className="hero-shade" />
+        <motion.div className="hero-parallax" style={{ y: mediaY, scale: 1.12 }}>
+          <video ref={videoRef} className={videoReady ? 'hero-video is-ready' : 'hero-video'} src="/videos/f01-scroll-sequence.mp4" poster="/images/f01-hero.webp" autoPlay muted loop playsInline preload="auto" disablePictureInPicture />
+          <div className="hero-shade" />
+        </motion.div>
       </div>
-      <div className="hero-content">
-        <span className="eyebrow"><i /> AERONEX / FLIGHT SYSTEMS / 001</span>
-        <h1>FIGHTER<br /><em>ONE.</em></h1>
-        <p className="hero-lead">Engineered presence. Precision in every system.</p>
-        <a className="hero-cta" href="#maintenance">Open maintenance control <span>↘</span></a>
-      </div>
-      <div className="hero-bottom"><span>CONCEPT AIRCRAFT / F-01</span><span>MAINTENANCE PLANNING INTERFACE</span></div>
+
+      <motion.div className="hero-content" variants={heroContainer} initial="hidden" animate="show" style={{ y: contentY, opacity: contentOpacity }}>
+        <motion.span className="eyebrow" variants={heroRise}><i /> AERONEX / FLIGHT SYSTEMS / 001</motion.span>
+        <h1>
+          <span className="line"><motion.span className="line-inner" variants={heroLine}>FIGHTER</motion.span></span>
+          <span className="line"><motion.span className="line-inner" variants={heroLine}><em>ONE.</em></motion.span></span>
+        </h1>
+        <motion.p className="hero-lead" variants={heroRise}>Engineered presence. Precision in every system.</motion.p>
+        <motion.a className="hero-cta" href="#maintenance" variants={heroRise} whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}>
+          Open maintenance control <span>↘</span>
+        </motion.a>
+      </motion.div>
+
+      <motion.div className="hero-bottom" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4, duration: 1 }}>
+        <span>CONCEPT AIRCRAFT / F-01</span><span>MAINTENANCE PLANNING INTERFACE</span>
+      </motion.div>
       {videoFailed && <div className="video-fallback">Aircraft film unavailable — showing the AERONEX visual identity.</div>}
     </section>
   )
@@ -76,8 +142,82 @@ const modules = [
   ['analytics', '07', 'Maintenance analytics'],
 ]
 
+const fmtNum = (v, d, suffix) => v.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }) + suffix
+const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function CountUp({ value }) {
+  const ref = useRef(null)
+  const seen = useInView(ref, { once: true, margin: '0px 0px -40px 0px' })
+  const current = useRef(0)
+  const parsed = useMemo(() => {
+    const m = String(value).replace(/,/g, '').match(/^(-?\d+(?:\.\d+)?)(.*)$/)
+    return m ? { n: parseFloat(m[1]), d: (m[1].split('.')[1] || '').length, suffix: m[2] } : null
+  }, [value])
+  const [text, setText] = useState(() => (parsed && !prefersReduced() ? fmtNum(0, parsed.d, parsed.suffix) : String(value)))
+
+  useEffect(() => {
+    if (!seen) return
+    if (!parsed || prefersReduced()) { setText(String(value)); return }
+    const c = animate(current.current, parsed.n, {
+      duration: 1.2, ease: EASE,
+      onUpdate: v => { current.current = v; setText(fmtNum(v, parsed.d, parsed.suffix)) },
+      onComplete: () => setText(String(value)),
+    })
+    return () => c.stop()
+  }, [seen, parsed, value])
+
+  return <strong ref={ref}>{text}</strong>
+}
+
 function Metric({ label, value, note }) {
-  return <article className="maint-metric"><span>{label}</span><strong>{value}</strong><small>{note}</small></article>
+  return <article className="maint-metric"><span>{label}</span><CountUp value={value} /><small>{note}</small></article>
+}
+
+function Bar({ pct }) {
+  return (
+    <div className="bar-track">
+      <motion.i initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, delay: 0.15, ease: EASE }} />
+    </div>
+  )
+}
+
+function Donut({ value }) {
+  const [p, setP] = useState(0)
+  useEffect(() => {
+    if (prefersReduced()) { setP(value); return }
+    const c = animate(0, value, { duration: 1.3, ease: EASE, onUpdate: setP })
+    return () => c.stop()
+  }, [value])
+  return (
+    <div className="analytics-donut" style={{ '--progress': `${p}%` }}>
+      <div><strong>{Math.round(p)}%</strong><small>ON SCHEDULE</small></div>
+    </div>
+  )
+}
+
+function Modal({ open, onClose, label, children }) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = e => e.key === 'Escape' && onClose()
+    const prev = document.body.style.overflow
+    window.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
+  }, [open, onClose])
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div className="modal-backdrop" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+          <motion.div className="modal-card" role="dialog" aria-modal="true" aria-label={label} onClick={e => e.stopPropagation()}
+            initial={{ opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.98 }} transition={{ duration: 0.35, ease: EASE }}>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body
+  )
 }
 
 function MaintenanceDashboard() {
@@ -87,6 +227,8 @@ function MaintenanceDashboard() {
   const [showFlightForm, setShowFlightForm] = useState(false)
   const [showInspectionForm, setShowInspectionForm] = useState(false)
   const [toast, setToast] = useState('')
+  const [modal, setModal] = useState(null)
+  const [completeForm, setCompleteForm] = useState({ inspector: 'Maintenance team', findings: 'Task completed; refer to approved maintenance documentation.', result: 'Pass' })
   const [fileUrls, setFileUrls] = useState({})
   const [scheduleForm, setScheduleForm] = useState({ aircraftId: 'ac1', title: '', category: 'Scheduled check', ref: '', intervalHours: 0, intervalCycles: 0, intervalDays: 0 })
   const [flightForm, setFlightForm] = useState({ aircraftId: 'ac1', date: todayISO(), route: '', hours: '', cycles: '' })
@@ -95,6 +237,17 @@ function MaintenanceDashboard() {
   useEffect(() => {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)) } catch {}
   }, [data])
+
+  const rootRef = useRef(null)
+  useScrollReveal(
+    rootRef,
+    '.maintenance-heading > *, .maint-sidebar, .maint-view-heading, .maint-metric, .maint-panel, .maintenance-disclaimer',
+    [active]
+  )
+  useScrollReveal(rootRef, '.maint-table tbody tr', [active], { y: 10, stagger: 0.035, duration: 0.5 })
+  const lastModal = useRef(null)
+  if (modal) lastModal.current = modal
+  const shown = modal || lastModal.current
 
   const rates = useMemo(() => fleetRates(data.flights), [data.flights])
   const aircraftById = useMemo(() => Object.fromEntries(data.aircraft.map(a => [a.id, a])), [data.aircraft])
@@ -138,23 +291,28 @@ function MaintenanceDashboard() {
     setShowInspectionForm(false); setInspectionForm({ aircraftId:'ac1', date:todayISO(), title:'', type:'Inspection', inspector:'', result:'Pass', findings:'', workOrder:'' }); notify('Inspection record saved')
   }
   const completeTask = task => {
+    setCompleteForm({ inspector: 'Maintenance team', findings: 'Task completed; refer to approved maintenance documentation.', result: 'Pass' })
+    setModal({ type: 'complete', task })
+  }
+  const submitComplete = e => {
+    e.preventDefault()
+    const task = modal.task
     const ac = aircraftById[task.aircraftId]
-    const inspector = window.prompt('Inspector name (recorded in inspection history):', 'Maintenance team')
-    if (inspector === null) return
-    const findings = window.prompt('Inspection findings:', 'Task completed; refer to approved maintenance documentation.')
-    if (findings === null) return
-    const result = window.confirm('Did the task pass inspection? Choose Cancel for Pass with findings.') ? 'Pass' : 'Pass with findings'
     const workOrder = `WO-${Date.now().toString().slice(-6)}`
-    update('tasks', data.tasks.map(t => t.id === task.id ? { ...t, lastDate:todayISO(), lastHours:ac.hours, lastCycles:ac.cycles } : t))
-    update('inspections', [{ id:`i-complete-${Date.now()}`, aircraftId:ac.id, taskId:task.id, title:task.title, type:task.category, date:todayISO(), inspector, result, findings, workOrder, hours:ac.hours }, ...data.inspections])
+    update('tasks', data.tasks.map(t => t.id === task.id ? { ...t, lastDate: todayISO(), lastHours: ac.hours, lastCycles: ac.cycles } : t))
+    update('inspections', [{ id: `i-complete-${Date.now()}`, aircraftId: ac.id, taskId: task.id, title: task.title, type: task.category, date: todayISO(), inspector: completeForm.inspector, result: completeForm.result, findings: completeForm.findings, workOrder, hours: ac.hours }, ...data.inspections])
+    setModal(null)
     notify('Task interval reset and inspection history updated')
   }
-  const removeFlight = flight => {
-    if (!window.confirm('Remove this flight log and reverse its hours and cycles from the aircraft totals?')) return
-    update('flights', data.flights.filter(f => f.id !== flight.id))
-    update('aircraft', data.aircraft.map(a => a.id === flight.aircraftId ? { ...a, hours:Math.max(0,Math.round((a.hours-flight.hours)*10)/10), cycles:Math.max(0,a.cycles-flight.cycles) } : a))
-    notify('Flight log removed and counters reversed')
-  }
+  const removeFlight = flight => setModal({
+    type: 'confirm', title: 'Remove flight log?', confirmLabel: 'Remove',
+    message: 'This removes the flight and reverses its hours and cycles from the aircraft totals.',
+    onConfirm: () => {
+      update('flights', data.flights.filter(f => f.id !== flight.id))
+      update('aircraft', data.aircraft.map(a => a.id === flight.aircraftId ? { ...a, hours: Math.max(0, Math.round((a.hours - flight.hours) * 10) / 10), cycles: Math.max(0, a.cycles - flight.cycles) } : a))
+      notify('Flight log removed and counters reversed')
+    },
+  })
   const uploadDocument = e => {
     const file = e.target.files?.[0]; if (!file) return
     const id = `d-upload-${Date.now()}`, url = URL.createObjectURL(file)
@@ -163,7 +321,11 @@ function MaintenanceDashboard() {
     notify('Document added to this browser session'); e.target.value=''
   }
   const dismissAlert = id => update('dismissed', [...new Set([...data.dismissed, id])])
-  const resetDemo = () => { if (window.confirm('Restore the original Aeronex demo records? All local changes will be lost.')) { setData(buildSeed()); notify('Original Aeronex demo records restored') } }
+  const resetDemo = () => setModal({
+    type: 'confirm', title: 'Restore demo data?', confirmLabel: 'Restore',
+    message: 'This restores the original Aeronex demo records. All local changes will be lost.',
+    onConfirm: () => { setData(buildSeed()); notify('Original Aeronex demo records restored') },
+  })
   const aircraftName = id => aircraftById[id]?.reg || id
   const statusLabel = status => status === 'overdue' ? 'Overdue' : status === 'soon' ? 'Due soon' : 'On schedule'
   const docStatus = doc => docState(doc, data.settings)
@@ -171,7 +333,7 @@ function MaintenanceDashboard() {
   const weeklyHours = data.flights.filter(f => f.date >= new Date(Date.now()-7*86400000).toISOString().slice(0,10)).reduce((s,f)=>s+f.hours,0)
 
   return (
-    <section className="maintenance-shell" id="maintenance">
+    <section className="maintenance-shell" id="maintenance" ref={rootRef}>
       <div className="maintenance-heading">
         <div><span className="maint-kicker">AERONEX / OPERATIONS SUITE / 01</span><h2>MAINTENANCE<br /><em>CONTROL.</em></h2><p>Aircraft servicing, inspection records and fleet readiness in one operational workspace.</p></div>
         <div className="maint-heading-status"><i /> AERONEX DEMO RECORDS <small>LOCAL DEMO DATA</small></div>
@@ -179,7 +341,12 @@ function MaintenanceDashboard() {
       <div className="maintenance-layout">
         <aside className="maint-sidebar">
           <div className="maint-sidebar-label">WORKSPACE / MODULES</div>
-          {modules.map(([key, number, label]) => <button key={key} className={active===key?'active':''} onClick={()=>setActive(key)}><span>{number}</span>{label}<b>↗</b></button>)}
+          {modules.map(([key, number, label]) => (
+            <button key={key} className={active===key?'active':''} onClick={()=>setActive(key)}>
+              {active===key && <motion.i layoutId="maint-active" className="maint-active-bar" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+              <span>{number}</span>{label}<b>↗</b>
+            </button>
+          ))}
           <div className="maint-sidebar-foot">FLEET / {data.aircraft.length} AIRCRAFT<br/>RECORDSET / AERONEX DEMO</div>
         </aside>
         <div className="maint-main">
@@ -250,26 +417,81 @@ function MaintenanceDashboard() {
           {active==='analytics' && <>
             <div className="maint-metrics"><Metric label="TASKS IN REGISTER" value={totalTasks} note="All scheduled maintenance plans"/><Metric label="OVERDUE TASKS" value={overdue} note="At least one interval exceeded"/><Metric label="DUE SOON TASKS" value={dueSoon} note="Inside configured warning margin"/><Metric label="INSPECTION RECORDS" value={data.inspections.length} note="Completed and ad-hoc records"/></div>
             <div className="maint-two-col">
-              <div className="maint-panel"><div className="maint-panel-head"><div><span>MAINTENANCE STATUS</span><h4>Task interval health</h4></div></div><div className="analytics-donut" style={{'--progress':`${completionRate}%`}}><div><strong>{completionRate}%</strong><small>ON SCHEDULE</small></div></div><div className="analytics-legend"><span><i className="legend-done"/> On schedule · {completedCount}</span><span><i className="legend-warn"/> Due soon · {dueSoon}</span><span><i className="legend-bad"/> Overdue · {overdue}</span></div></div>
-              <div className="maint-panel"><div className="maint-panel-head"><div><span>FLEET UTILISATION</span><h4>Airframe flight hours</h4></div></div>{data.aircraft.map(a=><div className="bar-row" key={a.id}><div><b>{a.reg}</b><span>{a.hours.toLocaleString('en-IN',{maximumFractionDigits:1})} FH</span></div><div className="bar-track"><i style={{width:`${a.hours/Math.max(1,...data.aircraft.map(x=>x.hours))*100}%`}}/></div></div>)}</div>
+              <div className="maint-panel"><div className="maint-panel-head"><div><span>MAINTENANCE STATUS</span><h4>Task interval health</h4></div></div><Donut value={completionRate}/><div className="analytics-legend"><span><i className="legend-done"/> On schedule · {completedCount}</span><span><i className="legend-warn"/> Due soon · {dueSoon}</span><span><i className="legend-bad"/> Overdue · {overdue}</span></div></div>
+              <div className="maint-panel"><div className="maint-panel-head"><div><span>FLEET UTILISATION</span><h4>Airframe flight hours</h4></div></div>{data.aircraft.map(a=><div className="bar-row" key={a.id}><div><b>{a.reg}</b><span>{a.hours.toLocaleString('en-IN',{maximumFractionDigits:1})} FH</span></div><Bar pct={a.hours/Math.max(1,...data.aircraft.map(x=>x.hours))*100}/></div>)}</div>
             </div>
-            <div className="maint-panel"><div className="maint-panel-head"><div><span>INSPECTION OUTCOMES</span><h4>Recorded inspection results</h4></div></div>{['Pass','Pass with findings','Fail'].map(result=>{const count=data.inspections.filter(i=>i.result===result).length;return <div className="bar-row" key={result}><div><b>{result}</b><span>{count} records</span></div><div className="bar-track"><i style={{width:`${data.inspections.length?count/data.inspections.length*100:0}%`}}/></div></div>})}</div>
+            <div className="maint-panel"><div className="maint-panel-head"><div><span>INSPECTION OUTCOMES</span><h4>Recorded inspection results</h4></div></div>{['Pass','Pass with findings','Fail'].map(result=>{const count=data.inspections.filter(i=>i.result===result).length;return <div className="bar-row" key={result}><div><b>{result}</b><span>{count} records</span></div><Bar pct={data.inspections.length?count/data.inspections.length*100:0}/></div>})}</div>
           </>}
         </div>
       </div>
-      {toast&&<div className="maint-toast" role="status">{toast}</div>}
+      <AnimatePresence>
+        {toast && (
+          <motion.div key={toast} className="maint-toast" role="status"
+            initial={{ opacity: 0, y: 20, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.35, ease: EASE }}>
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Modal open={!!modal} onClose={() => setModal(null)} label={shown?.type === 'complete' ? 'Record task completion' : shown?.title}>
+        {shown?.type === 'confirm' && (
+          <>
+            <span className="maint-kicker">CONFIRM ACTION</span>
+            <h4>{shown.title}</h4>
+            <p>{shown.message}</p>
+            <div className="modal-actions">
+              <button className="text-action" onClick={() => setModal(null)}>Cancel</button>
+              <button className="maint-primary" onClick={() => { shown.onConfirm(); setModal(null) }}>{shown.confirmLabel}</button>
+            </div>
+          </>
+        )}
+        {shown?.type === 'complete' && (
+          <>
+            <span className="maint-kicker">INSPECTION RECORD</span>
+            <h4>Record completion</h4>
+            <p>{shown.task.title} · {aircraftName(shown.task.aircraftId)}</p>
+            <form className="maint-form modal-form" onSubmit={submitComplete}>
+              <label>Inspector name<input required value={completeForm.inspector} onChange={e => setCompleteForm({ ...completeForm, inspector: e.target.value })} /></label>
+              <label>Result
+                <select value={completeForm.result} onChange={e => setCompleteForm({ ...completeForm, result: e.target.value })}>
+                  <option>Pass</option><option>Pass with findings</option>
+                </select>
+              </label>
+              <label style={{ gridColumn: '1 / -1' }}>Findings<input value={completeForm.findings} onChange={e => setCompleteForm({ ...completeForm, findings: e.target.value })} /></label>
+              <div className="modal-actions">
+                <button type="button" className="text-action" onClick={() => setModal(null)}>Cancel</button>
+                <button type="submit" className="maint-primary">Save and reset interval</button>
+              </div>
+            </form>
+          </>
+        )}
+      </Modal>
       <p className="maintenance-disclaimer">DEMONSTRATION DATA ONLY · FICTIONAL RECORDS · NOT FOR AIRWORTHINESS OR RELEASE-TO-SERVICE DECISIONS</p>
     </section>
   )
 }
 
+const copyVariants = {
+  enter: dir => ({ opacity: 0, y: dir * 32 }),
+  center: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE, when: 'beforeChildren', staggerChildren: 0.07 } },
+  exit: dir => ({ opacity: 0, y: dir * -24, transition: { duration: 0.22, ease: 'easeIn' } }),
+}
+const copyChild = {
+  enter: { opacity: 0, y: 16 },
+  center: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
+}
+
 function PartsStory() {
   const sectionRef = useRef(null)
   const filmRef = useRef(null)
+  const triggerRef = useRef(null)
   const lastIndex = useRef(-1)
+  const direction = useRef(1)
+  const progress = useMotionValue(0)
   const [activeIndex, setActiveIndex] = useState(0)
   const [filmReady, setFilmReady] = useState(false)
   const activePart = PARTS[activeIndex]
+
   useEffect(() => {
     const film = filmRef.current
     if (!film) return
@@ -291,12 +513,33 @@ function PartsStory() {
           const target = startAt + self.progress * (Math.min(endAt, film.duration - 0.08) - startAt)
           if (Math.abs(film.currentTime - target) > 0.025) film.currentTime = target
         }
+        progress.set(self.progress)
         const nextIndex = Math.min(PARTS.length - 1, Math.floor(self.progress * PARTS.length))
-        if (lastIndex.current !== nextIndex) { lastIndex.current = nextIndex; setActiveIndex(nextIndex) }
+        if (lastIndex.current !== nextIndex) {
+          direction.current = nextIndex > lastIndex.current ? 1 : -1
+          lastIndex.current = nextIndex
+          setActiveIndex(nextIndex)
+        }
       },
     })
-    return () => trigger.kill()
-  }, [filmReady])
+    triggerRef.current = trigger
+
+    // The page height changes (dashboard tabs, forms, new rows), so keep scroll positions in sync
+    let timer
+    const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(() => ScrollTrigger.refresh(), 150) })
+    ro.observe(document.body)
+
+    return () => { clearTimeout(timer); ro.disconnect(); trigger.kill(); triggerRef.current = null }
+  }, [filmReady, progress])
+
+  // Jump the page to the scroll position that shows part i
+  const goTo = i => {
+    const st = triggerRef.current
+    if (!st) return
+    const y = st.start + ((i + 0.5) / PARTS.length) * (st.end - st.start)
+    window.scrollTo({ top: y, behavior: prefersReduced() ? 'auto' : 'smooth' })
+  }
+
   return (
     <section className="parts-film-story" id="parts-story" ref={sectionRef}>
       <div className="parts-film-sticky">
@@ -307,12 +550,32 @@ function PartsStory() {
           <div className="parts-film-corner">SCROLL TO INSPECT <b>↓</b></div>
         </div>
         <aside className="parts-film-panel" aria-live="polite">
-          <div className="parts-film-overline">AIRCRAFT SYSTEMS <span>— {String(activeIndex + 1).padStart(2, '0')} / 14</span></div>
-          <div className="parts-film-progress"><span style={{ width: `${((activeIndex + 1) / PARTS.length) * 100}%` }} /></div>
-          <div className="parts-film-copy" key={activePart.key}>
-            <span className="parts-film-category">{activePart.category}</span><h2>{activePart.name}</h2><p>{activePart.description}</p>
-            <div className="parts-film-function"><span>FUNCTION / SPECIALITY</span><p>{activePart.function}</p></div>
+          <div className="parts-film-overline">
+            AIRCRAFT SYSTEMS{' '}
+            <motion.span key={activeIndex} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}>
+              — {String(activeIndex + 1).padStart(2, '0')} / {PARTS.length}
+            </motion.span>
           </div>
+          <div className="parts-film-progress"><motion.span style={{ scaleX: progress }} /></div>
+
+          <div className="parts-film-chips" aria-label="Jump to component">
+            {PARTS.map((part, i) => (
+              <button key={part.key} type="button" title={part.name} aria-label={`Show ${part.name}`} aria-current={i === activeIndex ? 'true' : undefined}
+                className={i === activeIndex ? 'is-active' : ''} onClick={() => goTo(i)}>
+                {String(i + 1).padStart(2, '0')}
+              </button>
+            ))}
+          </div>
+
+          <AnimatePresence mode="wait" initial={false} custom={direction.current}>
+            <motion.div className="parts-film-copy" key={activePart.key} custom={direction.current} variants={copyVariants} initial="enter" animate="center" exit="exit">
+              <motion.span className="parts-film-category" variants={copyChild}>{activePart.category}</motion.span>
+              <motion.h2 variants={copyChild}>{activePart.name}</motion.h2>
+              <motion.p variants={copyChild}>{activePart.description}</motion.p>
+              <motion.div className="parts-film-function" variants={copyChild}><span>FUNCTION / SPECIALITY</span><p>{activePart.function}</p></motion.div>
+            </motion.div>
+          </AnimatePresence>
+
           <div className="parts-film-footer"><span>F-01 / TECHNICAL OVERVIEW</span><span>SCROLL TO CONTINUE</span></div>
         </aside>
       </div>
@@ -321,9 +584,23 @@ function PartsStory() {
 }
 
 function About() {
-  return <section className="about-section" id="about"><span className="section-code">03 / AERONEX F-01</span><h2>ONE AIRCRAFT.<br /><em>FOURTEEN SYSTEMS.</em></h2><p>Explore the AERONEX F-01 conceptual fighter, from its complete airframe to the individual assemblies that make up the aircraft.</p><a href="#home" className="back-top">Back to aircraft ↑</a><small>ORIGINAL CONCEPT DESIGN · NOT AN OPERATIONAL AIRCRAFT OR ENGINEERING REFERENCE</small></section>
+  const ref = useRef(null)
+  useScrollReveal(ref, ':scope > *', [], { y: 36, stagger: 0.12, duration: 0.9 })
+  return (
+    <section className="about-section" id="about" ref={ref}>
+      <span className="section-code">03 / AERONEX F-01</span>
+      <h2>ONE AIRCRAFT.<br /><em>FOURTEEN SYSTEMS.</em></h2>
+      <p>Explore the AERONEX F-01 conceptual fighter, from its complete airframe to the individual assemblies that make up the aircraft.</p>
+      <a href="#home" className="back-top">Back to aircraft ↑</a>
+      <small>ORIGINAL CONCEPT DESIGN · NOT AN OPERATIONAL AIRCRAFT OR ENGINEERING REFERENCE</small>
+    </section>
+  )
 }
 
 export default function App() {
-  return <div className="site-shell"><Navbar /><main><LandingHero /><MaintenanceDashboard /><PartsStory /><About /></main></div>
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="site-shell"><Navbar /><main><LandingHero /><MaintenanceDashboard /><PartsStory /><About /></main></div>
+    </MotionConfig>
+  )
 }
