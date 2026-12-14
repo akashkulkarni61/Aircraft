@@ -8,6 +8,7 @@ import { todayISO, fmtDate } from './utils/dates.js'
 import { motion, MotionConfig, AnimatePresence, animate, useInView, useScroll, useSpring, useTransform, useMotionValue, useMotionValueEvent } from 'framer-motion'
 import { createPortal } from 'react-dom'
 import { useScrollReveal } from './hooks/useScrollReveal.js'
+import LandingHero from './components/LandingHero.jsx'
 
 // Register ScrollTrigger before any component creates a scroll animation.
 gsap.registerPlugin(ScrollTrigger)
@@ -80,60 +81,6 @@ function Navbar() {
 }
 
 const EASE = [0.22, 1, 0.36, 1]
-const heroContainer = { hidden: {}, show: { transition: { staggerChildren: 0.12, delayChildren: 0.25 } } }
-const heroRise = { hidden: { opacity: 0, y: 28 }, show: { opacity: 1, y: 0, transition: { duration: 0.9, ease: EASE } } }
-const heroLine = { hidden: { y: '110%' }, show: { y: 0, transition: { duration: 1.1, ease: EASE } } }
-
-function LandingHero() {
-  const heroRef = useRef(null)
-  const videoRef = useRef(null)
-  const [videoReady, setVideoReady] = useState(false)
-  const [videoFailed, setVideoFailed] = useState(false)
-
-  // Parallax: video drifts slower than the page, text drifts up and fades
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] })
-  const mediaY = useTransform(scrollYProgress, [0, 1], ['0%', '18%'])
-  const contentY = useTransform(scrollYProgress, [0, 1], ['0%', '-10%'])
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0])
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    const markReady = () => { setVideoReady(true); video.play().catch(() => {}) }
-    const fail = () => setVideoFailed(true)
-    video.addEventListener('loadeddata', markReady); video.addEventListener('error', fail)
-    if (video.readyState >= 2) markReady()
-    return () => { video.removeEventListener('loadeddata', markReady); video.removeEventListener('error', fail) }
-  }, [])
-
-  return (
-    <section className="landing-hero" id="home" ref={heroRef}>
-      <div className="hero-media" aria-hidden="true">
-        <motion.div className="hero-parallax" style={{ y: mediaY, scale: 1.12 }}>
-          <video ref={videoRef} className={videoReady ? 'hero-video is-ready' : 'hero-video'} src="/videos/f01-scroll-sequence.mp4" poster="/images/f01-hero.webp" autoPlay muted loop playsInline preload="auto" disablePictureInPicture />
-          <div className="hero-shade" />
-        </motion.div>
-      </div>
-
-      <motion.div className="hero-content" variants={heroContainer} initial="hidden" animate="show" style={{ y: contentY, opacity: contentOpacity }}>
-        <motion.span className="eyebrow" variants={heroRise}><i /> AERONEX / FLIGHT SYSTEMS / 001</motion.span>
-        <h1>
-          <span className="line"><motion.span className="line-inner" variants={heroLine}>FIGHTER</motion.span></span>
-          <span className="line"><motion.span className="line-inner" variants={heroLine}><em>ONE.</em></motion.span></span>
-        </h1>
-        <motion.p className="hero-lead" variants={heroRise}>Engineered presence. Precision in every system.</motion.p>
-        <motion.a className="hero-cta" href="#maintenance" variants={heroRise} whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}>
-          Open maintenance control <span>↘</span>
-        </motion.a>
-      </motion.div>
-
-      <motion.div className="hero-bottom" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4, duration: 1 }}>
-        <span>CONCEPT AIRCRAFT / F-01</span><span>MAINTENANCE PLANNING INTERFACE</span>
-      </motion.div>
-      {videoFailed && <div className="video-fallback">Aircraft film unavailable — showing the AERONEX visual identity.</div>}
-    </section>
-  )
-}
 
 const modules = [
   ['overview', '01', 'Aircraft overview'], ['schedule', '02', 'Maintenance schedule'],
