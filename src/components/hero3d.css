@@ -8,9 +8,16 @@
 .hero-3d.is-dragging{cursor:grabbing}
 .hero-3d canvas{display:block;width:100%;height:100%}
 .hero-3d-loading{position:absolute;inset:0;display:grid;place-content:center;margin:0;text-align:center;pointer-events:none;
-  color:var(--muted,#8fb0d0);font:600 .62rem var(--mono,monospace);letter-spacing:.22em;transition:opacity .9s ease}
+  color:var(--muted,#8fb0d0);font:600 .62rem var(--sans,sans-serif);letter-spacing:.22em;transition:opacity .9s ease}
 .hero-3d.is-ready .hero-3d-loading{opacity:0}
 .hero-3d-hint{position:absolute;left:50%;bottom:.6rem;transform:translateX(-50%);pointer-events:none;white-space:nowrap;
-  color:var(--muted,#8fb0d0);font:600 .52rem var(--mono,monospace);letter-spacing:.2em;transition:opacity .6s ease}
+  color:var(--muted,#8fb0d0);font:600 .52rem var(--sans,sans-serif);letter-spacing:.2em;transition:opacity .6s ease}
 .hero-3d-hint.is-hidden{opacity:0}
 .hero-3d-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
+
+.hero-3d-controls{position:absolute;right:.7rem;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:.4rem;z-index:5}
+.hero-3d-controls button{width:38px;height:38px;border-radius:12px;border:1px solid rgba(150,195,240,.35);background:rgba(7,28,54,.72);backdrop-filter:blur(8px);
+  color:#eaf3ff;font:700 1.05rem/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;transition:.2s}
+.hero-3d-controls button:hover{background:#2f8fe0;border-color:#2f8fe0;transform:translateY(-1px)}
+.hero-3d-controls button:focus-visible{outline:2px solid #ff7a2f;outline-offset:2px}
+@media(max-width:900px){.hero-3d-controls{top:auto;bottom:.5rem;right:50%;transform:translateX(50%);flex-direction:row}.hero-3d-hint{display:none}}
