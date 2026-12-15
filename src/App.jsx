@@ -107,7 +107,7 @@ function Kpi({ icon, label, value, delta, tone = 'olive', up }) {
 }
 function Gauge({ value, label }) {
   const r = 80, c = Math.PI * r, off = c * (1 - value / 100)
-  const col = value >= 75 ? '#2fbf8f' : value >= 50 ? '#f2b33d' : 'var(--accent)'
+  const col = value >= 75 ? '#1f9d6b' : value >= 50 ? '#f5a623' : '#e5383b'
   return <div className="gauge"><svg viewBox="0 0 200 118" role="img" aria-label={`${label} ${value}%`}>
     <path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="rgba(160,200,240,.12)" strokeWidth="16" strokeLinecap="round"/>
     <path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke={col} strokeWidth="16" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={off} style={{ transition: 'stroke-dashoffset 1s ease' }}/>
@@ -128,10 +128,10 @@ function LineChart({ labels, values, unit }) {
   const line = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ')
   const area = line + ` L${X(n - 1)} ${H - pb} L${X(0)} ${H - pb}Z`
   return <svg className="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Flight hours trend">
-    <defs><linearGradient id="lg9" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#5eb0f0" stopOpacity=".28"/><stop offset="1" stopColor="#5eb0f0" stopOpacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="lg9" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#f26a1b" stopOpacity=".28"/><stop offset="1" stopColor="#f26a1b" stopOpacity="0"/></linearGradient></defs>
     {[0, .5, 1].map(f => <g key={f}><line x1={pl} x2={W - 6} y1={Y(max * f)} y2={Y(max * f)} stroke="rgba(160,200,240,.12)" strokeDasharray="3 4"/><text x={pl - 6} y={Y(max * f) + 4} textAnchor="end">{Math.round(max * f)}</text></g>)}
-    <path d={area} fill="url(#lg9)"/><path d={line} fill="none" stroke="#5eb0f0" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" className="chart-line"/>
-    {pts.map((q, i) => <g key={i}><circle cx={q[0]} cy={q[1]} r="4" fill="#123a63" stroke="#5eb0f0" strokeWidth="2.2"><title>{labels[i]}: {values[i].toFixed(0)} {unit}</title></circle><text x={q[0]} y={H - 7} textAnchor="middle">{labels[i]}</text></g>)}
+    <path d={area} fill="url(#lg9)"/><path d={line} fill="none" stroke="#f26a1b" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" className="chart-line"/>
+    {pts.map((q, i) => <g key={i}><circle cx={q[0]} cy={q[1]} r="4" fill="#ffffff" stroke="#f26a1b" strokeWidth="2.2"><title>{labels[i]}: {values[i].toFixed(0)} {unit}</title></circle><text x={q[0]} y={H - 7} textAnchor="middle">{labels[i]}</text></g>)}
   </svg>
 }
 function HBars({ rows }) {
@@ -150,7 +150,7 @@ function FleetOverview({ data, taskRows, activeAlerts, overdue, dueSoon, complet
   data.flights.forEach(f => { const k = f.date.slice(0, 7); months[k] = (months[k] || 0) + f.hours })
   const mk = Object.keys(months).sort().slice(-6)
   const okN = taskRows.filter(t => t.ev.status === 'ok').length
-  const per = ac.map(a => ({ n: a.reg, v: taskRows.filter(t => t.aircraftId === a.id && t.ev.status !== 'ok').length, c: taskRows.some(t => t.aircraftId === a.id && t.ev.status === 'overdue') ? 'var(--accent)' : '#f2b33d' })).sort((a, b) => b.v - a.v)
+  const per = ac.map(a => ({ n: a.reg, v: taskRows.filter(t => t.aircraftId === a.id && t.ev.status !== 'ok').length, c: taskRows.some(t => t.aircraftId === a.id && t.ev.status === 'overdue') ? '#e5383b' : '#f5a623' })).sort((a, b) => b.v - a.v)
   const pill = s => 'status-pill ' + (s === 'Active' ? 'good' : s === 'AOG' ? 'bad' : 'warn')
   return <>
     <div className="kpi-row">
@@ -166,10 +166,10 @@ function FleetOverview({ data, taskRows, activeAlerts, overdue, dueSoon, complet
         {mk.length ? <LineChart labels={mk.map(k => new Date(k + '-01').toLocaleDateString('en-GB', { month: 'short' }))} values={mk.map(k => months[k])} unit="h"/> : <p className="empty-state">No flights logged yet.</p>}</div>
       <div className="maint-panel dash-gauge"><div className="maint-panel-head"><div><span>FLEET HEALTH</span><h4>Readiness</h4></div></div>
         <Gauge value={readiness} label="Fleet readiness"/>
-        <div className="gauge-legend"><span><i style={{ background: 'var(--accent)' }}/>Overdue {overdue}</span><span><i style={{ background: '#f2b33d' }}/>Due soon {dueSoon}</span><span><i style={{ background: '#2fbf8f' }}/>OK {okN}</span></div></div>
+        <div className="gauge-legend"><span><i style={{ background: '#e5383b' }}/>Overdue {overdue}</span><span><i style={{ background: '#f5a623' }}/>Due soon {dueSoon}</span><span><i style={{ background: '#1f9d6b' }}/>OK {okN}</span></div></div>
       <div className="maint-panel dash-donut"><div className="maint-panel-head"><div><span>WORK STATUS</span><h4>Task status</h4></div></div>
-        <div className="donut-wrap"><Donut center={taskRows.length} parts={[{ n: 'On schedule', v: okN, c: '#2fbf8f' }, { n: 'Due soon', v: dueSoon, c: '#f2b33d' }, { n: 'Overdue', v: overdue, c: '#ff7a2f' }]}/>
-          <ul className="donut-key"><li><i style={{ background: '#2fbf8f' }}/>On schedule <b>{okN}</b></li><li><i style={{ background: '#f2b33d' }}/>Due soon <b>{dueSoon}</b></li><li><i style={{ background: '#ff7a2f' }}/>Overdue <b>{overdue}</b></li></ul></div></div>
+        <div className="donut-wrap"><Donut center={taskRows.length} parts={[{ n: 'On schedule', v: okN, c: '#1f9d6b' }, { n: 'Due soon', v: dueSoon, c: '#f5a623' }, { n: 'Overdue', v: overdue, c: '#e5383b' }]}/>
+          <ul className="donut-key"><li><i style={{ background: '#1f9d6b' }}/>On schedule <b>{okN}</b></li><li><i style={{ background: '#f5a623' }}/>Due soon <b>{dueSoon}</b></li><li><i style={{ background: '#e5383b' }}/>Overdue <b>{overdue}</b></li></ul></div></div>
       <div className="maint-panel dash-bars"><div className="maint-panel-head"><div><span>BY AIRCRAFT</span><h4>Open items per aircraft</h4></div></div><HBars rows={per}/></div>
     </div>
 
@@ -189,7 +189,7 @@ function FleetOverview({ data, taskRows, activeAlerts, overdue, dueSoon, complet
 }
 
 const MOD_ICON = { overview:'plane', schedule:'cal', hours:'gauge', inspections:'search', documents:'file', alerts:'alert', analytics:'chart' }
-const PAL = ['#3b9be0', '#35c2d8', '#ff7a2f', '#f2b33d', '#2fbf8f', '#8fa8c4']
+const PAL = ['#f26a1b', '#1f2a37', '#f5a623', '#1f9d6b', '#e5383b', '#8a7b70']
 const countBy = (arr, fn) => { const m = {}; arr.forEach(x => { const k = fn(x) || 'Other'; m[k] = (m[k] || 0) + 1 }); return Object.entries(m).map(([n, v]) => ({ n, v })).sort((a, b) => b.v - a.v) }
 const withColor = rows => rows.map((r, i) => ({ ...r, c: r.c || PAL[i % PAL.length] }))
 function DonutPanel({ eyebrow, title, rows, unit = 'records' }) {
@@ -205,7 +205,7 @@ function ModuleInsights({ kind, data, taskRows, activeAlerts, docStatus, weeklyH
   const n = x => x.toLocaleString('en-IN')
   if (kind === 'schedule') return <>
     <div className="kpi-row kpi-4"><Kpi icon="cal" label="Tasks in register" value={taskRows.length} delta="all aircraft" tone="olive"/><Kpi icon="check" label="On schedule" value={completedCount} tone="sage"/><Kpi icon="clock" label="Due soon" value={dueSoon} tone="amber"/><Kpi icon="alert" label="Overdue" value={overdue} tone="terra"/></div>
-    <div className="dash-2"><DonutPanel eyebrow="STATUS" title="Task status" rows={[{ n: 'On schedule', v: completedCount, c: '#2fbf8f' }, { n: 'Due soon', v: dueSoon, c: '#f2b33d' }, { n: 'Overdue', v: overdue, c: '#ff7a2f' }]}/><BarsPanel eyebrow="CATEGORY" title="Tasks by category" rows={countBy(data.tasks, t => t.category)}/></div></>
+    <div className="dash-2"><DonutPanel eyebrow="STATUS" title="Task status" rows={[{ n: 'On schedule', v: completedCount, c: '#1f9d6b' }, { n: 'Due soon', v: dueSoon, c: '#f5a623' }, { n: 'Overdue', v: overdue, c: '#e5383b' }]}/><BarsPanel eyebrow="CATEGORY" title="Tasks by category" rows={countBy(data.tasks, t => t.category)}/></div></>
   if (kind === 'hours') {
     const wk = {}; data.flights.forEach(f => { const k = weekStart(f.date); wk[k] = (wk[k] || 0) + f.hours })
     const keys = Object.keys(wk).sort().slice(-10)
@@ -220,14 +220,14 @@ function ModuleInsights({ kind, data, taskRows, activeAlerts, docStatus, weeklyH
     const c = r => data.inspections.filter(i => i.result === r).length
     return <>
       <div className="kpi-row kpi-4"><Kpi icon="search" label="Inspections" value={data.inspections.length} tone="olive"/><Kpi icon="check" label="Pass" value={c('Pass')} tone="sage"/><Kpi icon="wrench" label="Pass with findings" value={c('Pass with findings')} tone="amber"/><Kpi icon="alert" label="Fail" value={c('Fail')} tone="terra"/></div>
-      <div className="dash-2"><DonutPanel eyebrow="OUTCOMES" title="Inspection results" rows={[{ n: 'Pass', v: c('Pass'), c: '#2fbf8f' }, { n: 'With findings', v: c('Pass with findings'), c: '#f2b33d' }, { n: 'Fail', v: c('Fail'), c: '#ff7a2f' }]}/><BarsPanel eyebrow="TYPE" title="Inspections by type" rows={countBy(data.inspections, i => i.type)}/></div></>
+      <div className="dash-2"><DonutPanel eyebrow="OUTCOMES" title="Inspection results" rows={[{ n: 'Pass', v: c('Pass'), c: '#1f9d6b' }, { n: 'With findings', v: c('Pass with findings'), c: '#f5a623' }, { n: 'Fail', v: c('Fail'), c: '#e5383b' }]}/><BarsPanel eyebrow="TYPE" title="Inspections by type" rows={countBy(data.inspections, i => i.type)}/></div></>
   }
   if (kind === 'documents') {
     const st = data.docs.map(docStatus), c = k => st.filter(x => x === k).length
     const good = data.docs.length - c('expired') - c('expiring') - c('superseded')
     return <>
       <div className="kpi-row kpi-4"><Kpi icon="file" label="Documents" value={data.docs.length} tone="olive"/><Kpi icon="check" label="Current" value={good} tone="sage"/><Kpi icon="clock" label="Expiring soon" value={c('expiring')} tone="amber"/><Kpi icon="alert" label="Expired / superseded" value={c('expired') + c('superseded')} tone="terra"/></div>
-      <div className="dash-2"><DonutPanel eyebrow="COMPLIANCE" title="Document status" rows={[{ n: 'Current', v: good, c: '#2fbf8f' }, { n: 'Expiring', v: c('expiring'), c: '#f2b33d' }, { n: 'Expired', v: c('expired'), c: '#ff7a2f' }, { n: 'Superseded', v: c('superseded'), c: '#8fa8c4' }]}/><BarsPanel eyebrow="CATEGORY" title="Documents by category" rows={countBy(data.docs, d => d.category)}/></div></>
+      <div className="dash-2"><DonutPanel eyebrow="COMPLIANCE" title="Document status" rows={[{ n: 'Current', v: good, c: '#1f9d6b' }, { n: 'Expiring', v: c('expiring'), c: '#f5a623' }, { n: 'Expired', v: c('expired'), c: '#e5383b' }, { n: 'Superseded', v: c('superseded'), c: '#8a7b70' }]}/><BarsPanel eyebrow="CATEGORY" title="Documents by category" rows={countBy(data.docs, d => d.category)}/></div></>
   }
   if (kind === 'alerts') {
     const crit = activeAlerts.filter(a => a.severity === 'critical').length
