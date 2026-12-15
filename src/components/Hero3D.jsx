@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import './hero3d.css'
 
 const MODEL = '/models/rafale.glb'
-const FIT = 8.5                  // longest side of the jet, in scene units (bigger = larger jet)
+const FIT = 9.2                  // longest side of the jet, in scene units (bigger = larger jet)
 const BASE_YAW = Math.PI + 0.52  // model nose points +X; this turns it to the left in a three-quarter view
 const AUTO_SPIN = 0.22           // rad/s idle rotation
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -28,14 +28,14 @@ function Jet({ drag, progress, onReady }) {
       if (!o.isMesh || !o.material) return
       const m = o.material
       ;['map', 'normalMap', 'roughnessMap', 'metalnessMap'].forEach(k => { if (m[k]) m[k].anisotropy = 8 })
-      m.envMapIntensity = 1.1
+      m.envMapIntensity = 1.9
     })
     onReady()
   }, [scene, onReady])
 
   // Narrow cards (phones): shrink so the nose and tail are never cropped.
-  // 6.48 = visible height at the camera distance; 0.92 leaves a small margin.
-  const fit = Math.min(1, (size.width / size.height) * 0.92 * 6.48 / FIT)
+  // 6.98 = visible height at the camera distance; 0.92 leaves a small margin.
+  const fit = Math.min(1, (size.width / size.height) * 0.92 * 6.98 / FIT)
 
   useFrame((state, dt) => {
     const g = group.current
@@ -104,17 +104,17 @@ export default function Hero3D({ progress }) {
       <Boundary onFail={() => setFailed(true)}>
         <Canvas
           dpr={[1, 1.75]}
-          camera={{ fov: 28, position: [0, 0.7, 13], near: 0.1, far: 60 }}
+          camera={{ fov: 28, position: [0, 0.6, 14], near: 0.1, far: 60 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
           onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
         >
-          <ambientLight intensity={0.35} />
-          <directionalLight position={[5, 8, 6]} intensity={2.2} color="#fff4e6" />
-          <directionalLight position={[-6, 3, -5]} intensity={1.2} color="#cfd8e0" />
+          <ambientLight intensity={0.9} color="#9cc8f0" />
+          <directionalLight position={[5, 8, 6]} intensity={3.2} color="#eaf3ff" />
+          <directionalLight position={[-6, 3, -5]} intensity={1.2} color="#5eb0f0" />
           <Environment resolution={128}>
             <Lightformer form="rect" intensity={3} position={[0, 5, 3]} scale={[10, 2, 1]} color="#ffffff" />
-            <Lightformer form="rect" intensity={1.6} position={[-6, 1, 2]} scale={[2, 8, 1]} color="#e7edf2" />
-            <Lightformer form="rect" intensity={1.6} position={[6, 0, -3]} scale={[2, 8, 1]} color="#f2e6d8" />
+            <Lightformer form="rect" intensity={1.6} position={[-6, 1, 2]} scale={[2, 8, 1]} color="#9cc8f0" />
+            <Lightformer form="rect" intensity={1.6} position={[6, 0, -3]} scale={[2, 8, 1]} color="#ffb27a" />
             <Lightformer form="ring" intensity={1.2} position={[0, -3, -5]} scale={6} color="#ffffff" />
           </Environment>
           <Suspense fallback={null}>
