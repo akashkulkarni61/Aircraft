@@ -36,7 +36,7 @@ function Jet({ drag, progress, onReady }) {
 
   // Keep the jet inside the ring at every rotation angle: its widest extent while turning is about
   // 1.23 x its length, so size it to ~78% of the visible width (6.98 = visible height at the camera distance).
-  const fit = Math.min(1, (0.78 * (size.width / size.height) * 6.98) / (1.23 * FIT), (0.62 * 6.98) / (0.5 * FIT))
+  const fit = Math.min(1, (1.5 * (size.width / size.height) * 6.98) / (1.23 * FIT), (0.62 * 6.98) / (0.5 * FIT))
 
   useFrame((state, dt) => {
     const g = group.current
